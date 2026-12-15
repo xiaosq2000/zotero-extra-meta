@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -20,25 +22,36 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm test
-      - name: Verify tag matches manifest version
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          version = json.loads(Path("manifest.json").read_text())["version"]
-          tag = os.environ["GITHUB_REF_NAME"]
-          assert tag == f"v{version}", f"tag {tag!r} != v{version}"
-          PY
-      - name: Build XPI
-        run: npm run build
-      - name: Publish GitHub Release
+      - name: Build release pair and check tag
+        run: npm run build -- --tag "$GITHUB_REF_NAME"
+      - name: Publish and verify GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.xpi --clobber
+          tag="$GITHUB_REF_NAME"
+          xpi="zotero-extra-meta-${tag#v}.xpi"
+          # A rerun may verify an existing release, never replace published bytes.
+          created=false
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release view "$tag" --json isDraft,isPrerelease \
+              --jq '(.isDraft or .isPrerelease) | not' | grep -qx true
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.xpi \
-              --title "$GITHUB_REF_NAME" \
-              --generate-notes
+            gh release create "$tag" "dist/$xpi" dist/updates.json \
+              --verify-tag --title "$tag" --generate-notes
+            created=true
+          fi
+
+          # Check the public downloads Zotero consumes, without authentication.
+          releases="https://github.com/$GITHUB_REPOSITORY/releases"
+          verify() {
+            curl -fsSL --proto '=https' --retry 4 --retry-all-errors --max-time 30 \
+              "$1" -o "$RUNNER_TEMP/$2"
+            cmp "dist/$2" "$RUNNER_TEMP/$2"
+          }
+          verify "$releases/download/$tag/$xpi" "$xpi"
+          verify "$releases/download/$tag/updates.json" updates.json
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [[ "$created" == true || "$latest" == "$tag" ]]; then
+            verify "$releases/latest/download/updates.json" updates.json
           fi

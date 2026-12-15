@@ -1,10 +1,10 @@
 {
   "name": "zotero-extra-meta",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "description": "Zotero 10 plugin displaying Extra metadata fields as styled columns and editable Info rows.",
   "scripts": {
-    "test": "node --check bootstrap.js && node tests/check-extra-meta.js",
+    "test": "node --check bootstrap.js && node tests/check-extra-meta.js && python3 tests/check-release.py",
     "build": "python3 scripts/build-xpi.py"
   }
 }

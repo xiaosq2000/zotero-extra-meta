@@ -16,4 +16,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm test
-      - run: npm run build
+      - name: Build XPI and Zotero update manifest
+        run: npm run build

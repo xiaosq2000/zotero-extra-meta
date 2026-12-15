@@ -4,7 +4,7 @@
       "id": "extra-meta@dotfiles.local",
       "strict_max_version": "11.*",
       "strict_min_version": "10.0",
-      "update_url": "https://zotero.invalid/extra-meta/updates.json"
+      "update_url": "https://github.com/xiaosq2000/zotero-extra-meta/releases/latest/download/updates.json"
     }
   },
   "description": "Display Extra fields (venue, affiliation, links, arXiv) as styled, interactive columns and Info rows.",
@@ -14,5 +14,5 @@
   },
   "manifest_version": 2,
   "name": "Extra Meta",
-  "version": "0.1.8"
+  "version": "0.1.9"
 }
